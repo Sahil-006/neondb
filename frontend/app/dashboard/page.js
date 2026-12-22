@@ -14,7 +14,18 @@ export default function Dashboard() {
 
   // Polling: each tick reloads the totals and every provider's leads.
   useEffect(() => {
-    const timer = setInterval(() => setTick((t) => t + 1), REFRESH_MS);
+    let last = null;
+    const timer = setInterval(async () => {
+      if (document.hidden) return; // no requests from a background tab
+      try {
+        const { stamp } = await api("/api/providers/stamp");
+        if (last !== stamp) setTick((t) => t + 1);
+        last = stamp;
+        setError("");
+      } catch (e) {
+        setError(e.message);
+      }
+    }, REFRESH_MS);
     return () => clearInterval(timer);
   }, []);
 
@@ -67,7 +78,11 @@ function ProviderCard({ provider, search, serviceId, tick }) {
   return (
     <section className="card">
       <h2>{provider.name}{!provider.is_active && " (inactive)"}</h2>
-      <div>{provider.services.join(", ")}</div>
+      <div className="row">
+        {provider.services.map((s) => <span className="tag" key={s}>{s}</span>)}
+      </div>
+      <progress max={provider.monthly_quota}
+        value={provider.monthly_quota - provider.remaining_quota} />
       <p>
         Quota: {provider.monthly_quota} · Remaining: <b>{provider.remaining_quota}</b> · Total
         received: <b>{provider.total_leads}</b>

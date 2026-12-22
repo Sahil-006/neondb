@@ -42,6 +42,16 @@ def list_providers():
         ]
 
 
+@router.get("/stamp")
+def stamp():
+    """Cheap check: changes when leads are assigned or a quota is reset."""
+    with SessionLocal() as db:
+        assigned = db.scalar(select(func.count()).select_from(LeadAssignment))
+        used = db.scalar(select(func.coalesce(func.sum(ProviderUsage.used), 0))
+                         .where(ProviderUsage.month == current_month()))
+    return {"stamp": f"{assigned}-{used}"}
+
+
 @router.get("/{provider_id}/leads")
 def provider_leads(
     provider_id: int,

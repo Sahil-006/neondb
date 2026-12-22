@@ -29,10 +29,11 @@ export default function RequestService() {
   return (
     <>
       <h1>Request a service</h1>
-      <form className="form" onSubmit={submit}>
-        <input required placeholder="Your name" value={form.name} onChange={set("name")} />
-        <input required type="tel" placeholder="Mobile number" value={form.mobile} onChange={set("mobile")} />
-        <input required placeholder="City" value={form.city} onChange={set("city")} />
+      <p>Tell us what you need and we will connect you with providers.</p>
+      <form className="form card" onSubmit={submit}>
+        <label>Your name<input required placeholder="Your name" value={form.name} onChange={set("name")} /></label>
+        <label>Mobile number<input required type="tel" placeholder="Mobile number" value={form.mobile} onChange={set("mobile")} /></label>
+        <label>City<input required placeholder="City" value={form.city} onChange={set("city")} /></label>
         <select value={form.service_id} onChange={set("service_id")}>
           <option value="1">Service 1</option>
           <option value="2">Service 2</option>

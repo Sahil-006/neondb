@@ -2,21 +2,38 @@
 import { useState } from "react";
 import { api } from "../api";
 
+function summarize(data) {
+  if (Array.isArray(data)) return data.map((p) => `${p.name}: ${p.remaining} remaining`);
+  if (data.pending_allocations)
+    return [`Pending leads: ${data.pending_allocations.length}`,
+      `Unsent notifications: ${data.unsent_notifications.length}`];
+  if (data.result) {
+    const r = data.result;
+    return r.first_call
+      ? [`First call: ${r.first_call.result}`, `Second call: ${r.second_call.result}`]
+      : [`Payment ${data.payment_id}: ${r.result}`];
+  }
+  return Object.entries(data)
+    .filter(([, value]) => typeof value !== "object")
+    .map(([key, value]) => `${key.replaceAll("_", " ")}: ${value}`);
+}
+
 export default function TestTools() {
   const [adminKey, setAdminKey] = useState("");
   const [providerId, setProviderId] = useState("1");
   const [serviceId, setServiceId] = useState("");
   const [fail, setFail] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [output, setOutput] = useState("Results appear here.");
+  const [output, setOutput] = useState({ title: "Results appear here." });
 
   async function run(label, action) {
     setBusy(true);
-    setOutput(`${label}: running...`);
+    setOutput({ title: `${label}: running...` });
     try {
-      setOutput(`${label}\n${JSON.stringify(await action(), null, 2)}`);
+      const data = await action();
+      setOutput({ title: label, data });
     } catch (error) {
-      setOutput(`${label}\nError: ${error.message}`);
+      setOutput({ title: label, error: error.message });
     } finally {
       setBusy(false);
     }
@@ -80,7 +97,19 @@ export default function TestTools() {
         <button disabled={off} onClick={() => post("Retry notifications", "/api/test/retry-notifications")}>Retry notifications</button>
       </div>
 
-      <pre>{output}</pre>
+      <section className="card">
+        <h3>{output.title}</h3>
+        {output.error && <p className="error">{output.error}</p>}
+        {output.data && (
+          <>
+            {summarize(output.data).map((line) => <p key={line}>{line}</p>)}
+            <details>
+              <summary>Full response</summary>
+              <pre>{JSON.stringify(output.data, null, 2)}</pre>
+            </details>
+          </>
+        )}
+      </section>
     </>
   );
 }
